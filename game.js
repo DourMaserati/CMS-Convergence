@@ -96,7 +96,7 @@ function start(){
   paused=false;particles=[];reset();
   if($('status'))$('status').textContent='Arrows move • Z X punch • A S kick • C special • Shift or back to guard • Shift+C super';
 }
-$('start').onclick=start;
+$('start').onclick=()=>{if($('mode').selectedIndex===2)STORY.begin();else start()};
 $('pause').onclick=()=>{paused=!paused;keys.clear()};
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.querySelector('main').requestFullscreen?.().catch(()=>{})};
 const keyOf=e=>map[e.key]||(e.key&&e.key.length===1?map[e.key.toLowerCase()]:null);
@@ -347,6 +347,8 @@ function say(p,t,col){labels.push({t,x:p.x,y:p.y-200,col,until:tick+55,side:figh
 function snap(p){p.snap.push({st:p.st,mv:p.mv,mt:p.mt,x:p.x,air:p.air,serial:p.serial});if(p.snap.length>40)p.snap.shift()}
 
 function update(dt){
+  if(phase==='story'){if(!paused)STORY.update();return}
+  if(phase==='end'&&!paused&&window.STORY)STORY.fightTick();
   if(paused||phase==='menu'||phase==='end')return;
   tick++;
   const [p,q]=fighters;
@@ -453,6 +455,7 @@ function drawHUD(){
 }
 function draw(){
   g.setTransform(1,0,0,1,0,0);rect(0,0,W,H,'#0b0b0d');
+  if(phase==='story'){STORY.draw(g);g.setTransform(1,0,0,1,0,0);if(paused)big('PAUSED',W/2,H/2,80,'#ffd96b');return}
   if(!fighters.length){
     if(bg&&bg.complete&&bg.naturalWidth)g.drawImage(bg,0,0,W,H);
     big('CMS TOONS: CONVERGENCE',480,220,52,'#fff');big('THE WORLD OF CHAOS',480,282,40,'#f1c857');text('SELECT FIGHTERS • PRESS FIGHT',480,340,22);return}

@@ -53,9 +53,14 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var gameKey = { l: 'block', r: 'chaos', up: 'up', down: 'down', left: 'left', right: 'right', a: 'a', b: 'b', x: 'x', y: 'y' };
-  var rows = [['p1', 'Fighter'], ['p2', 'Rival'], ['arena', 'Arena'], ['mode', 'Mode'], ['diff', 'CPU'], ['moves', 'Moves'], [null, 'FIGHT']];
-  var FIGHT = rows.length - 1, MOVES = rows.length - 2;
-  var view = 'menu', sel = FIGHT, pauseSel = 0, from = 'menu';
+  var FULL = [['mode', 'Mode'], ['p1', 'Fighter'], ['p2', 'Rival'], ['arena', 'Arena'], ['diff', 'CPU'], ['moves', 'Moves'], [null, 'FIGHT']];
+  var STORYROWS = [['mode', 'Mode'], ['moves', 'Moves'], ['restart', 'New story'], [null, 'PLAY STORY']];
+  var rows = FULL;
+  function isStory() { return $('mode').selectedIndex === 2; }
+  function saved() { try { var v = JSON.parse(localStorage.getItem('cmsConvergenceStory') || 'null'); return v ? v.stage : null; } catch (e) { return null; } }
+  function syncRows() { rows = isStory() ? STORYROWS : FULL; STORYROWS[3][1] = saved() ? 'CONTINUE · CHAPTER ' + (saved() + 1) : 'PLAY STORY'; if (sel >= rows.length) sel = rows.length - 1; }
+  $('mode').selectedIndex = 2; syncRows();
+  var view = 'menu', sel = rows.length - 1, pauseSel = 0, from = 'menu';
   var cx = document.createElement('div'); cx.id = 'cx'; document.body.appendChild(cx);
 
   function opt(id) { var s = $(id); return s.options[s.selectedIndex].text; }
@@ -85,12 +90,14 @@
         rows.map(function (r, i) {
           var on = i === sel ? ' on' : '';
           if (!r[0]) return '<li class="go' + on + '">' + r[1] + '</li>';
+          if (r[0] === 'restart') return '<li class="' + on + '"><span>' + r[1] + '</span><b><i></i>A to start over<i></i></b></li>';
           if (r[0] === 'moves') return '<li class="' + on + '"><span>' + r[1] + '</span><b><i></i>A to open<i></i></b></li>';
           return '<li class="' + on + '"><span>' + r[1] + '</span><b><i>◀</i>' + opt(r[0]) + '<i>▶</i></b></li>';
         }).join('') + '</ul></div>' +
-        '<div class="vs"><figure><canvas class="pt" data-id="' + $('p1').value + '"></canvas><figcaption>' + opt('p1') + '<small>' + style('p1') + '</small></figcaption></figure><em>VS</em>' +
+        (isStory() ? '<div class="vs"><figure><canvas class="pt" data-id="0"></canvas><figcaption>Lil Ron Ron<small>Story · 3 chapters</small></figcaption></figure></div>' + '<div class="help"><b>D-pad</b> walk · <b>A</b> talk · <b>B</b> run · <b>START</b> pause · bosses fight in the ring</div></div>' : '') +
+        (isStory() ? '' : '<div class="vs"><figure><canvas class="pt" data-id="' + $('p1').value + '"></canvas><figcaption>' + opt('p1') + '<small>' + style('p1') + '</small></figcaption></figure><em>VS</em>' +
         '<figure><canvas class="pt" data-id="' + $('p2').value + '" data-flip="1"></canvas><figcaption>' + opt('p2') + '<small>' + style('p2') + '</small></figcaption></figure></div>' +
-        '<div class="help"><b>X Y</b> punch · <b>A B</b> kick · <b>R</b> special · <b>← or L</b> guard · <b>L+R</b> super</div></div>';
+        '<div class="help"><b>X Y</b> punch · <b>A B</b> kick · <b>R</b> special · <b>← or L</b> guard · <b>L+R</b> super</div></div>');
       cx.querySelectorAll('canvas.pt').forEach(function (cv) { var h = Math.round(innerHeight * .56 * (devicePixelRatio || 1)); cv.height = h; cv.width = Math.round(h / 2);
         ART.portrait(cv, +cv.dataset.id, 'stance', cv.dataset.flip === '1'); });
     } else if (view === 'moves') {
@@ -104,15 +111,17 @@
     }
   }
 
-  function toMenu() { keys.clear(); paused = false; phase = 'menu'; fighters = []; view = 'menu'; sel = FIGHT; render(); }
+  function toMenu() { keys.clear(); paused = false; STORY.quit(); phase = 'menu'; fighters = []; view = 'menu'; syncRows(); sel = rows.length - 1; render(); }
+  addEventListener('cms-story-quit', toMenu);
 
   function press(k) {
     if (view === 'menu') {
       if (k === 'up') sel = (sel + rows.length - 1) % rows.length;
       else if (k === 'down') sel = (sel + 1) % rows.length;
-      else if (sel === MOVES && (k === 'a' || k === 'right')) { from = 'menu'; view = 'moves'; }
-      else if (rows[sel][0] && rows[sel][0] !== 'moves' && (k === 'left' || k === 'right' || k === 'a')) spin(rows[sel][0], k === 'left' ? -1 : 1);
-      else if ((k === 'a' && !rows[sel][0]) || k === 'start') { keys.clear(); start(); view = 'game'; }
+      else if (rows[sel][0] === 'moves' && (k === 'a' || k === 'right')) { from = 'menu'; view = 'moves'; }
+      else if (rows[sel][0] === 'restart' && k === 'a') { keys.clear(); STORY.begin(true); view = 'game'; }
+      else if (rows[sel][0] && rows[sel][0] !== 'moves' && rows[sel][0] !== 'restart' && (k === 'left' || k === 'right' || k === 'a')) { spin(rows[sel][0], k === 'left' ? -1 : 1); syncRows(); }
+      else if ((k === 'a' && !rows[sel][0]) || k === 'start') { keys.clear(); if (isStory()) STORY.begin(); else start(); view = 'game'; }
       render(); return;
     }
     if (view === 'moves') { if (k === 'b' || k === 'a' || k === 'start') view = from; render(); return; }
@@ -136,7 +145,7 @@
     if (e.origin !== location.origin || !e.data || e.data.cms !== 'btn') return;
     input(e.data.k, !!e.data.down);
   });
-  (function watch() { if (view === 'game' && phase === 'end') { keys.clear(); view = 'over'; render(); } requestAnimationFrame(watch); })();
+  (function watch() { if (view === 'game' && phase === 'end' && !STORY.inFight()) { keys.clear(); view = 'over'; render(); } requestAnimationFrame(watch); })();
 
   addEventListener('resize', function () { if (view !== 'game') render(); });
   render();
