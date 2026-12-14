@@ -1,1 +1,135 @@
-<!doctype html><html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CMS GameDeck | Convergence</title><style>*{box-sizing:border-box}body{margin:0;background:#100c19;color:white;font:14px system-ui;display:grid;place-items:center;min-height:100dvh;overscroll-behavior:none}main{width:min(100%,1100px);background:linear-gradient(145deg,#7950a6,#342047 65%,#1c122a);border:2px solid #a781ca;border-radius:28px;padding:12px;box-shadow:inset 0 0 20px #ffffff20}header,footer{text-align:center;letter-spacing:2px;font-weight:900}header{padding:5px}footer{font-size:10px;padding:8px;color:#d6bce9}.deck{display:grid;grid-template-columns:100px minmax(0,1fr) 120px;align-items:center;gap:8px}.screen{background:#100c18;padding:7px;border-radius:12px;position:relative}canvas{width:100%;display:block;aspect-ratio:16/9;background:#171123}button,select{font:inherit;color:white;background:#35234d;border:1px solid #ad80d3;border-radius:9px;padding:8px;touch-action:none}button:active{background:#a35ad2;transform:translateY(2px)}.pad,.attack{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;touch-action:none;user-select:none}.pad button,.attack button{padding:0;aspect-ratio:1;font-weight:900;background:#211a2c;box-shadow:0 3px #130d1d}.attack button{background:linear-gradient(#a45ac8,#652687);border-radius:50%}.wide{grid-column:1/-1;aspect-ratio:auto!important;padding:8px!important;margin-top:8px}.menu{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:7px}.menu label{font-size:11px}select{max-width:150px}#status{text-align:center;color:#e3c8ff;font-size:12px} @media(max-width:600px){main{padding:5px;border-radius:15px}.deck{grid-template-columns:65px minmax(0,1fr) 77px;gap:3px}.screen{padding:3px}.pad,.attack{gap:2px}.pad button,.attack button{font-size:10px}.wide{padding:4px!important;font-size:9px}.menu{gap:3px}select,button{padding:4px;font-size:11px}}@media(orientation:portrait) and (max-width:600px){.deck{grid-template-columns:1fr 1fr}.screen{grid-column:1/-1;grid-row:1}.pad,.attack{width:105px;justify-self:center}}</style><main><header>CMS GAMEDECK • FIGHTING EDITION</header><div class=menu><label>FIGHTER <select id=p1></select></label><label>RIVAL <select id=p2></select></label><label>ARENA <select id=arena></select></label><select id=mode><option>Versus CPU</option><option>Training</option></select><button id=start>FIGHT</button><button id=pause>Pause</button><button id=full>Expand</button></div><div class=deck><div class=pad><i></i><button data-k=up>▲</button><i></i><button data-k=left>◀</button><i></i><button data-k=right>▶</button><i></i><button data-k=down>▼</button><i></i><button class=wide data-k=block>BLOCK</button></div><div class=screen><canvas id=c width=960 height=540></canvas></div><div class=attack><i></i><button data-k=y>Y</button><i></i><button data-k=x>X</button><i></i><button data-k=b>B</button><i></i><button data-k=a>A</button><i></i><button class=wide data-k=chaos>CHAOS</button></div></div><p id=status>Choose your fighter • Rotate for landscape play</p><footer>THE CMS NETWORK / CMS GAMES STUDIOS</footer></main><script src="game.js"></script></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<title>CMS Toons: Convergence | The CMS Network</title>
+<link rel="icon" type="image/png" href="assets/cms-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b0d;--surface:#18171a;--raised:#222024;--line:#383336;--ink:#f7f4ef;--mute:#c3bdba;--gold:#f1c857;--gold-strong:#ffd96b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100dvh;display:flex;flex-direction:column;overscroll-behavior:none}
+
+/* Top bar, same as the site header */
+.top{display:flex;align-items:center;gap:12px;padding:10px max(3vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+.top img{height:40px;width:auto;display:block}
+.brand b{display:block;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.brand span{display:block;font-size:13px;color:var(--mute)}
+.top a.back{margin-left:auto;color:var(--ink);text-decoration:none;font-weight:600;font-size:13px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:9px 14px}
+.top a.back:hover{border-color:var(--gold)}
+
+main{width:min(100%,1120px);margin:0 auto;padding:18px max(3vw,16px) 24px;flex:1;background:var(--bg)}
+main:fullscreen{width:100%;padding:12px;display:flex;flex-direction:column;justify-content:center}
+
+/* Title */
+.title{margin:0 0 14px}
+.kicker{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+.title h1{font:400 clamp(30px,5vw,48px)/1 Anton,Impact,sans-serif;letter-spacing:.01em;margin:6px 0 0;text-transform:uppercase}
+
+/* Fight setup */
+.setup{display:flex;flex-wrap:wrap;align-items:end;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:12px}
+.setup label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+select,button{font:inherit;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:12px;min-height:42px;padding:0 12px;touch-action:manipulation}
+select{min-width:150px;font-weight:600;font-size:14px;cursor:pointer}
+select:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.setup .actions{display:flex;gap:8px;margin-left:auto}
+button{font-weight:700;cursor:pointer}
+button:hover{border-color:#5a5256}
+#start{background:var(--gold);border-color:var(--gold);color:#121014;padding:0 26px;font-weight:800;letter-spacing:.04em}
+#start:hover{background:var(--gold-strong)}
+
+/* Screen */
+.screen{background:#000;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+canvas{width:100%;display:block;aspect-ratio:16/9;background:var(--bg)}
+#status{text-align:center;color:var(--mute);font-size:13px;margin:10px 0 0}
+
+/* Touch controls (shown on touch screens only) */
+.controls{display:none;justify-content:space-between;align-items:center;gap:16px;margin-top:14px;user-select:none;-webkit-user-select:none}
+.pad,.attack{display:grid;grid-template-columns:repeat(3,54px);grid-auto-rows:54px;gap:6px;touch-action:none}
+.pad button,.attack button{padding:0;min-height:0;border-radius:14px;background:var(--surface);font-size:16px;font-weight:800;touch-action:none}
+.attack button{border-radius:50%;border-color:var(--gold);color:var(--gold)}
+.pad button:active,.attack button:active,.pad button.on,.attack button.on{background:var(--gold);color:#121014;border-color:var(--gold)}
+.wide{grid-column:1/-1;border-radius:12px!important;font-size:12px!important;letter-spacing:.1em}
+.attack .wide{background:var(--gold);color:#121014}
+@media (hover:none),(pointer:coarse){.controls{display:flex}}
+
+footer{text-align:center;font-size:12px;color:var(--mute);padding:16px;border-top:1px solid var(--line)}
+footer b{color:var(--gold);font-weight:700}
+
+@media (max-width:640px){
+  .top img{height:32px}.brand b{font-size:15px}.brand span{font-size:12px}
+  .top a.back{padding:7px 10px}
+  main{padding-top:12px}
+  .setup{gap:8px;padding:10px}
+  .setup label{flex:1 1 40%}
+  select{min-width:0;width:100%}
+  .setup .actions{margin-left:0;width:100%}
+  .setup .actions button{flex:1}
+  .pad,.attack{grid-template-columns:repeat(3,46px);grid-auto-rows:46px;gap:5px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .top,.title,footer{display:none}
+  main{padding:6px 10px}
+  .setup{padding:5px;gap:5px;margin-bottom:6px;border-radius:12px;flex-wrap:nowrap}
+  .setup label{font-size:0;gap:0;flex:1 1 0;min-width:0}
+  select{min-width:0;width:100%;font-size:12px;padding:0 6px}
+  .setup .actions{gap:5px;margin-left:0}
+  select,button{min-height:32px;border-radius:9px}
+  .setup .actions button{padding:0 10px;font-size:12px}
+  #start{padding:0 14px}
+  .stage{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+  .stage .screen{grid-column:2;grid-row:1;justify-self:center;width:fit-content;max-width:100%;border-radius:12px}
+  .stage canvas{height:calc(100dvh - 66px);width:auto;max-width:100%}
+  #status{display:none}
+}
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  .controls{display:contents}
+  .pad{grid-column:1;grid-row:1}.attack{grid-column:3;grid-row:1}
+  .pad,.attack{grid-template-columns:repeat(3,42px);grid-auto-rows:42px;gap:4px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="assets/cms-logo.png" alt="The CMS Network">
+  <div class="brand"><b>Creative Mindz Society</b><span>CMS Toons · Games</span></div>
+  <a class="back" href="https://creativemindzsociety.com">Back to CMS</a>
+</header>
+
+<main>
+  <div class="title">
+    <div class="kicker">CMS Toons</div>
+    <h1>Convergence: The World of Chaos</h1>
+  </div>
+
+  <div class="setup">
+    <label>Fighter <select id="p1"></select></label>
+    <label>Rival <select id="p2"></select></label>
+    <label>Arena <select id="arena"></select></label>
+    <label>Mode <select id="mode"><option>Versus CPU</option><option>Training</option></select></label>
+    <div class="actions">
+      <button id="start">FIGHT</button>
+      <button id="pause">Pause</button>
+      <button id="full">Full screen</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="screen"><canvas id="c" width="960" height="540"></canvas></div>
+    <div class="controls">
+      <div class="pad"><i></i><button data-k="up" aria-label="Up">▲</button><i></i><button data-k="left" aria-label="Left">◀</button><i></i><button data-k="right" aria-label="Right">▶</button><i></i><button data-k="down" aria-label="Down">▼</button><i></i><button class="wide" data-k="block">BLOCK</button></div>
+      <div class="attack"><i></i><button data-k="y">Y</button><i></i><button data-k="x">X</button><i></i><button data-k="b">B</button><i></i><button data-k="a">A</button><i></i><button class="wide" data-k="chaos">CHAOS</button></div>
+    </div>
+  </div>
+  <p id="status">Choose your fighter</p>
+</main>
+
+<footer><b>The CMS Network</b> · CMS Toons</footer>
+<script src="game.js"></script>
+</body>
+</html>
