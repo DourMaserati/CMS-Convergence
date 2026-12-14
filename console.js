@@ -15,7 +15,7 @@
     'html.console canvas{width:100%;height:100%;object-fit:contain;aspect-ratio:auto}',
     '#cx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;color:#f7f4ef;pointer-events:none}',
     '#cx[hidden]{display:none}',
-    'html.console.menu canvas{visibility:hidden}',
+    'html.console.menu #c{visibility:hidden}',
     '#cx .menu{position:absolute;inset:0;background:linear-gradient(90deg,#0b0b0d 0,#0b0b0d 44%,#0b0b0dcc 58%,#0b0b0d55 100%),var(--arena,none) center/cover;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;padding:3.2vh 4vw}',
     '#cx h1{font:400 9vh/1 Anton,Impact,sans-serif;letter-spacing:.02em;margin:0 0 .4vh;text-transform:uppercase}',
     '#cx .k{font-size:3vh;font-weight:800;letter-spacing:.18em;color:#f1c857;text-transform:uppercase}',
@@ -30,8 +30,8 @@
     '#cx li.go.on{background:#f1c857;color:#121014}',
     '#cx .vs{display:flex;justify-content:center;align-items:flex-end;gap:4vw;height:100%;padding-bottom:6vh;position:relative}',
     '#cx .vs figure{margin:0;text-align:center}',
-    '#cx .vs img{height:50vh;image-rendering:pixelated;filter:drop-shadow(0 1.4vh 1.2vh #000c)}',
-    '#cx .vs figure:last-child img{transform:scaleX(-1)}',
+    '#cx .vs canvas{height:56vh!important;width:28vh!important;display:block;background:transparent!important;aspect-ratio:auto!important;filter:drop-shadow(0 1.4vh 1.2vh #000c)}',
+    
     '#cx .vs figcaption{font-size:3.6vh;font-weight:800;margin-top:1vh;text-shadow:0 .3vh .6vh #000}',
     '#cx .vs small{display:block;font-size:2.4vh;font-weight:700;color:#f1c857;letter-spacing:.06em}',
     '#cx .moves{position:absolute;inset:0;background:#0b0b0d;padding:4vh 5vw;overflow:hidden}',
@@ -60,7 +60,6 @@
 
   function opt(id) { var s = $(id); return s.options[s.selectedIndex].text; }
   function spin(id, d) { var s = $(id); var n = s.options.length; s.selectedIndex = (s.selectedIndex + d + n) % n; }
-  function sprite(id) { return 'assets/' + $(id).value + '-0.png'; }
   function style(id) { var r = ROSTER[+$(id).value]; return r.style + ' · ' + r.hp + ' HP'; }
   var MOVELIST = [
     ['Chaos Orb', '↓↘→ + punch', 'or R'],
@@ -89,9 +88,11 @@
           if (r[0] === 'moves') return '<li class="' + on + '"><span>' + r[1] + '</span><b><i></i>A to open<i></i></b></li>';
           return '<li class="' + on + '"><span>' + r[1] + '</span><b><i>◀</i>' + opt(r[0]) + '<i>▶</i></b></li>';
         }).join('') + '</ul></div>' +
-        '<div class="vs"><figure><img src="' + sprite('p1') + '" alt=""><figcaption>' + opt('p1') + '<small>' + style('p1') + '</small></figcaption></figure><em>VS</em>' +
-        '<figure><img src="' + sprite('p2') + '" alt=""><figcaption>' + opt('p2') + '<small>' + style('p2') + '</small></figcaption></figure></div>' +
+        '<div class="vs"><figure><canvas class="pt" data-id="' + $('p1').value + '"></canvas><figcaption>' + opt('p1') + '<small>' + style('p1') + '</small></figcaption></figure><em>VS</em>' +
+        '<figure><canvas class="pt" data-id="' + $('p2').value + '" data-flip="1"></canvas><figcaption>' + opt('p2') + '<small>' + style('p2') + '</small></figcaption></figure></div>' +
         '<div class="help"><b>X Y</b> punch · <b>A B</b> kick · <b>R</b> special · <b>← or L</b> guard · <b>L+R</b> super</div></div>';
+      cx.querySelectorAll('canvas.pt').forEach(function (cv) { var h = Math.round(innerHeight * .56 * (devicePixelRatio || 1)); cv.height = h; cv.width = Math.round(h / 2);
+        ART.portrait(cv, +cv.dataset.id, 'stance', cv.dataset.flip === '1'); });
     } else if (view === 'moves') {
       cx.innerHTML = '<div class="moves"><div class="k">Move list · B to go back</div><table>' + MOVELIST.map(function (r) {
         return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('') + '</table></div>';
@@ -137,6 +138,7 @@
   });
   (function watch() { if (view === 'game' && phase === 'end') { keys.clear(); view = 'over'; render(); } requestAnimationFrame(watch); })();
 
+  addEventListener('resize', function () { if (view !== 'game') render(); });
   render();
   if (parent !== window) parent.postMessage({ cms: 'ready' }, location.origin);
 })();
