@@ -33,6 +33,13 @@
     '#cx .vs img{height:50vh;image-rendering:pixelated;filter:drop-shadow(0 1.4vh 1.2vh #000c)}',
     '#cx .vs figure:last-child img{transform:scaleX(-1)}',
     '#cx .vs figcaption{font-size:3.6vh;font-weight:800;margin-top:1vh;text-shadow:0 .3vh .6vh #000}',
+    '#cx .vs small{display:block;font-size:2.4vh;font-weight:700;color:#f1c857;letter-spacing:.06em}',
+    '#cx .moves{position:absolute;inset:0;background:#0b0b0d;padding:4vh 5vw;overflow:hidden}',
+    '#cx .moves table{width:100%;border-collapse:collapse;margin-top:2vh;font-size:3.4vh}',
+    '#cx .moves th{text-align:left;color:#f1c857;font-weight:800;padding:.9vh 0;white-space:nowrap}',
+    '#cx .moves td{padding:.9vh 0 .9vh 2vw;font-weight:700}',
+    '#cx .moves td+td{color:#c3bdba;font-weight:600;font-size:2.8vh}',
+    '#cx .moves tr{border-bottom:.2vh solid #262428}',
     '#cx .vs em{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);font:400 9vh/1 Anton,Impact,sans-serif;color:#f1c857;font-style:normal;text-shadow:0 .6vh 0 #000}',
     '#cx .help{grid-column:1/-1;font-size:3vh;color:#c3bdba;margin-top:1.2vh}',
     '#cx .help b{color:#f1c857}',
@@ -46,17 +53,31 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var gameKey = { l: 'block', r: 'chaos', up: 'up', down: 'down', left: 'left', right: 'right', a: 'a', b: 'b', x: 'x', y: 'y' };
-  var rows = [['p1', 'Fighter'], ['p2', 'Rival'], ['arena', 'Arena'], ['mode', 'Mode'], ['diff', 'CPU'], [null, 'FIGHT']];
-  var view = 'menu', sel = 5, pauseSel = 0;
+  var rows = [['p1', 'Fighter'], ['p2', 'Rival'], ['arena', 'Arena'], ['mode', 'Mode'], ['diff', 'CPU'], ['moves', 'Moves'], [null, 'FIGHT']];
+  var FIGHT = rows.length - 1, MOVES = rows.length - 2;
+  var view = 'menu', sel = FIGHT, pauseSel = 0, from = 'menu';
   var cx = document.createElement('div'); cx.id = 'cx'; document.body.appendChild(cx);
 
   function opt(id) { var s = $(id); return s.options[s.selectedIndex].text; }
   function spin(id, d) { var s = $(id); var n = s.options.length; s.selectedIndex = (s.selectedIndex + d + n) % n; }
   function sprite(id) { return 'assets/' + $(id).value + '-0.png'; }
+  function style(id) { var r = ROSTER[+$(id).value]; return r.style + ' · ' + r.hp + ' HP'; }
+  var MOVELIST = [
+    ['Chaos Orb', '↓↘→ + punch', 'or R'],
+    ['Rising Chaos', '→↓↘ + punch', 'or → + R'],
+    ['Chaos Rush', '↓↙← + kick', 'or ↓ + R'],
+    ['CHAOS BURST', '↓↘→↓↘→ + any', 'or L + R · 1 gauge'],
+    ['Blowback', 'Y + B', 'knocks them away'],
+    ['Throw', '→ or ← + Y or B up close', 'escape: same'],
+    ['Roll', 'X + A', '← + X + A rolls back'],
+    ['Run · Backstep', '→ → · ← ←', 'tap ↑ for a short hop'],
+    ['Guard', 'hold ← (or L)', 'hold ↙ for lows'],
+    ['Combos', 'light → heavy → special → super', 'X X Y then ↓↘→ + X']
+  ];
 
   var files = ['neighborhood', 'market', 'nexus'];
   function render() {
-    document.documentElement.classList.toggle('menu', view === 'menu');
+    document.documentElement.classList.toggle('menu', view === 'menu' || (view === 'moves' && from === 'menu'));
     cx.style.setProperty('--arena', 'url(assets/' + (files[+$('arena').value] || files[0]) + '.jpg)');
     if (view === 'game') { cx.hidden = true; return; }
     cx.hidden = false;
@@ -65,33 +86,40 @@
         rows.map(function (r, i) {
           var on = i === sel ? ' on' : '';
           if (!r[0]) return '<li class="go' + on + '">' + r[1] + '</li>';
+          if (r[0] === 'moves') return '<li class="' + on + '"><span>' + r[1] + '</span><b><i></i>A to open<i></i></b></li>';
           return '<li class="' + on + '"><span>' + r[1] + '</span><b><i>◀</i>' + opt(r[0]) + '<i>▶</i></b></li>';
         }).join('') + '</ul></div>' +
-        '<div class="vs"><figure><img src="' + sprite('p1') + '" alt=""><figcaption>' + opt('p1') + '</figcaption></figure><em>VS</em>' +
-        '<figure><img src="' + sprite('p2') + '" alt=""><figcaption>' + opt('p2') + '</figcaption></figure></div>' +
-        '<div class="help"><b>A B</b> kicks · <b>X Y</b> punches · <b>L</b> block · <b>R</b> chaos · <b>START</b> pause</div></div>';
+        '<div class="vs"><figure><img src="' + sprite('p1') + '" alt=""><figcaption>' + opt('p1') + '<small>' + style('p1') + '</small></figcaption></figure><em>VS</em>' +
+        '<figure><img src="' + sprite('p2') + '" alt=""><figcaption>' + opt('p2') + '<small>' + style('p2') + '</small></figcaption></figure></div>' +
+        '<div class="help"><b>X Y</b> punch · <b>A B</b> kick · <b>R</b> special · <b>← or L</b> guard · <b>L+R</b> super</div></div>';
+    } else if (view === 'moves') {
+      cx.innerHTML = '<div class="moves"><div class="k">Move list · B to go back</div><table>' + MOVELIST.map(function (r) {
+        return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('') + '</table></div>';
     } else if (view === 'pause') {
       cx.innerHTML = '<div class="box"><div class="k">Paused</div><ul>' +
-        ['Resume', 'Quit to menu'].map(function (t, i) { return '<li class="' + (i === pauseSel ? 'on' : '') + '">' + t + '</li>'; }).join('') + '</ul></div>';
+        ['Resume', 'Move list', 'Quit to menu'].map(function (t, i) { return '<li class="' + (i === pauseSel ? 'on' : '') + '">' + t + '</li>'; }).join('') + '</ul></div>';
     } else if (view === 'over') {
       cx.innerHTML = '<div class="tip">PRESS A TO CONTINUE</div>';
     }
   }
 
-  function toMenu() { keys.clear(); paused = false; phase = 'menu'; fighters = []; view = 'menu'; sel = 5; render(); }
+  function toMenu() { keys.clear(); paused = false; phase = 'menu'; fighters = []; view = 'menu'; sel = FIGHT; render(); }
 
   function press(k) {
     if (view === 'menu') {
       if (k === 'up') sel = (sel + rows.length - 1) % rows.length;
       else if (k === 'down') sel = (sel + 1) % rows.length;
-      else if (rows[sel][0] && (k === 'left' || k === 'right' || k === 'a')) spin(rows[sel][0], k === 'left' ? -1 : 1);
+      else if (sel === MOVES && (k === 'a' || k === 'right')) { from = 'menu'; view = 'moves'; }
+      else if (rows[sel][0] && rows[sel][0] !== 'moves' && (k === 'left' || k === 'right' || k === 'a')) spin(rows[sel][0], k === 'left' ? -1 : 1);
       else if ((k === 'a' && !rows[sel][0]) || k === 'start') { keys.clear(); start(); view = 'game'; }
       render(); return;
     }
+    if (view === 'moves') { if (k === 'b' || k === 'a' || k === 'start') view = from; render(); return; }
     if (view === 'pause') {
-      if (k === 'up' || k === 'down') pauseSel = 1 - pauseSel;
+      if (k === 'up') pauseSel = (pauseSel + 2) % 3; else if (k === 'down') pauseSel = (pauseSel + 1) % 3;
       else if (k === 'b' || k === 'start' || (k === 'a' && pauseSel === 0)) { paused = false; view = 'game'; }
-      else if (k === 'a' && pauseSel === 1) { toMenu(); return; }
+      else if (k === 'a' && pauseSel === 1) { from = 'pause'; view = 'moves'; }
+      else if (k === 'a' && pauseSel === 2) { toMenu(); return; }
       render(); return;
     }
     if (view === 'over') { if (k === 'a' || k === 'start') toMenu(); return; }
